@@ -175,7 +175,7 @@ class ActorProxy(Generic[A]):
         """Get a field or callable from the actor."""
         attr_path: AttrPath = (*self._attr_path, name)
 
-        if attr_path not in self._known_attrs:
+        if attr_path not in self._known_attrs and not name.startswith("_"):
             self._known_attrs = introspect_attrs(root=self._actor, proxy=self)
 
         attr_info = self._known_attrs.get(attr_path)

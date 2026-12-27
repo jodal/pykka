@@ -3,8 +3,9 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any, NamedTuple
 
+import pykka
+
 if TYPE_CHECKING:
-    from pykka import ActorProxy
     from pykka._types import AttrPath
 
 logger = logging.getLogger("pykka")
@@ -18,7 +19,7 @@ class AttrInfo(NamedTuple):
 def introspect_attrs(
     *,
     root: Any,
-    proxy: ActorProxy[Any],
+    proxy: pykka.ActorProxy[Any],
 ) -> dict[AttrPath, AttrInfo]:
     """Introspects the actor's attributes."""
     result: dict[AttrPath, AttrInfo] = {}
@@ -43,6 +44,13 @@ def introspect_attrs(
                 f"Consider making it private "
                 f"by renaming it to {'_' + attr_path[-1]!r}."
             )
+            continue
+
+        if isinstance(attr, pykka.ActorProxy):
+            # Looking up the traversable markers on a proxy would introspect the
+            # actor behind it, and never end if two actors have proxies to each
+            # other.
+            result[attr_path] = AttrInfo(callable=False, traversable=False)
             continue
 
         attr_info = AttrInfo(
