@@ -9,6 +9,8 @@ from pykka import Actor
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
+    from pytest_mock import MockerFixture
+
     from pykka import ActorProxy
     from tests.types import Runtime
 
@@ -72,6 +74,17 @@ def test_private_attr_access_raises_exception(
         proxy._private_attr.get()  # pyright: ignore[reportUnknownMemberType]  # noqa: SLF001
 
     assert "has no attribute '_private_attr'" in str(exc_info.value)
+
+
+def test_private_attr_access_does_not_introspect_actor(
+    proxy: ActorProxy[PropertyActor],
+    mocker: MockerFixture,
+) -> None:
+    introspect_attrs = mocker.patch("pykka._proxy.introspect_attrs")
+
+    assert not hasattr(proxy, "_private_attr")
+
+    introspect_attrs.assert_not_called()
 
 
 def test_missing_attr_access_raises_exception(
