@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
@@ -192,3 +192,25 @@ def test_actor_proxy_does_not_expose_proxy_to_self(
         "attribute 'self_proxy' is a proxy to itself. "
         "Consider making it private by renaming it to '_self_proxy'."
     ) in log_record.getMessage()
+
+
+def test_actors_can_have_public_proxies_to_each_other(runtime: Runtime) -> None:
+    class PeerActor(runtime.actor_class):  # type: ignore[name-defined]
+        peer: ActorProxy[Any] | None = None
+        foo = "bar"
+
+    actor_ref_1 = PeerActor.start()
+    actor_ref_2 = PeerActor.start()
+    try:
+        proxy_1 = actor_ref_1.proxy()
+        proxy_2 = actor_ref_2.proxy()
+        proxy_1.peer = proxy_2
+        proxy_2.peer = proxy_1
+
+        peer = actor_ref_1.proxy().peer.get()
+
+        assert peer == proxy_2
+        assert peer.foo.get() == "bar"
+    finally:
+        actor_ref_1.stop()
+        actor_ref_2.stop()
