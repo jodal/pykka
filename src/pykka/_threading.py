@@ -140,7 +140,7 @@ class ThreadingActor(Actor):
 
     @staticmethod
     def _create_actor_inbox() -> ActorInbox:
-        inbox: queue.Queue[Envelope[Any]] = queue.Queue()
+        inbox: queue.SimpleQueue[Envelope[Any]] = queue.SimpleQueue()
         return inbox
 
     @staticmethod
