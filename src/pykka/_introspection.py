@@ -68,16 +68,16 @@ def get_attr_from_parent(
 ) -> Any:
     """Get attribute information from `__dict__` on the parent."""
     parent = get_attr_directly(root, attr_path[:-1])
-    parent_attrs = get_obj_dict(parent)
     attr_name = attr_path[-1]
 
-    try:
-        return parent_attrs[attr_name]
-    except KeyError:
-        msg = (
-            f"type object {parent.__class__.__name__!r} has no attribute {attr_name!r}"
-        )
-        raise AttributeError(msg) from None
+    if hasattr(parent, "__dict__") and attr_name in parent.__dict__:
+        return parent.__dict__[attr_name]
+    for cls in parent.__class__.mro():
+        if attr_name in cls.__dict__:
+            return cls.__dict__[attr_name]
+
+    msg = f"type object {parent.__class__.__name__!r} has no attribute {attr_name!r}"
+    raise AttributeError(msg)
 
 
 def get_attr_directly(
@@ -89,13 +89,3 @@ def get_attr_directly(
     for attr_name in attr_path:
         attr = getattr(attr, attr_name)
     return attr
-
-
-def get_obj_dict(obj: Any) -> dict[str, Any]:
-    """Combine `__dict__` from `obj` and all its superclasses."""
-    result: dict[str, Any] = {}
-    for cls in reversed(obj.__class__.mro()):
-        result.update(cls.__dict__)
-    if hasattr(obj, "__dict__"):
-        result.update(obj.__dict__)
-    return result
