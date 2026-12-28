@@ -170,6 +170,29 @@ def test_get_hook_is_only_called_once_even_if_result_is_none(
     assert hook_func.call_count == 1
 
 
+def test_get_propagates_not_implemented_error_from_get_hook(
+    future: Future[int],
+    mocker: MockerFixture,
+) -> None:
+    future.set_get_hook(mocker.Mock(side_effect=NotImplementedError("from hook")))
+
+    with pytest.raises(NotImplementedError, match="from hook"):
+        future.get(timeout=0)
+
+
+def test_map_propagates_not_implemented_error_from_original_future(
+    future: Future[int],
+) -> None:
+    mapped = future.map(str)
+    try:
+        raise NotImplementedError("from original")  # noqa: TRY301
+    except NotImplementedError:
+        future.set_exception()
+
+    with pytest.raises(NotImplementedError, match="from original"):
+        mapped.get(timeout=0)
+
+
 def test_set_is_not_allowed_on_future_with_get_hook(
     future: Future[int],
     mocker: MockerFixture,

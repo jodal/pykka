@@ -56,10 +56,8 @@ class ThreadingFuture(Future[T]):
         deadline: float | None = None if timeout is None else time.monotonic() + timeout
 
         with self._condition:
-            try:
+            if self._get_hook is not None:
                 return super().get(timeout=timeout)
-            except NotImplementedError:
-                pass
 
             while self._result is None:
                 remaining = (
