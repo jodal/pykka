@@ -1,15 +1,15 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, assert_type
 
 import pytest
 
-from pykka import Actor, ActorDeadError, Timeout
+from pykka import Actor, ActorDeadError, Future, Timeout
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
-    from pykka import ActorRef, Future
+    from pykka import ActorRef
     from tests.types import Runtime
 
 
@@ -212,3 +212,21 @@ def test_ask_nonblocking_fails_future_if_actor_is_stopped(
         future.get()
 
     assert str(exc_info.value) == f"{actor_ref} not found"
+
+
+def test_ask_return_type_depends_on_block(
+    actor_ref: ActorRef[ReferencableActor],
+) -> None:
+    assert_type(actor_ref.ask("ping"), Any)
+    assert_type(actor_ref.ask("ping", timeout=1), Any)
+    assert_type(actor_ref.ask("ping", block=True), Any)
+    assert_type(actor_ref.ask("ping", block=False), Future[Any])
+
+
+def test_stop_return_type_depends_on_block(
+    actor_ref: ActorRef[ReferencableActor],
+) -> None:
+    assert_type(actor_ref.stop(), bool)
+    assert_type(actor_ref.stop(timeout=1), bool)
+    assert_type(actor_ref.stop(block=True), bool)
+    assert_type(actor_ref.stop(block=False), Future[bool])

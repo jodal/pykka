@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, assert_type
 
 import pytest
 
-from pykka import Actor, ActorRegistry
+from pykka import Actor, ActorRegistry, Future
 
 if TYPE_CHECKING:
     from pytest_mock import MockerFixture
@@ -250,3 +250,10 @@ def test_broadcast_sends_message_to_all_actors_of_given_class_name(
     for actor_b_ref in class_b_refs:
         received_messages = actor_b_ref.proxy().received_messages.get()
         assert {"command": "foo"} not in received_messages
+
+
+def test_stop_all_return_type_depends_on_block() -> None:
+    assert_type(ActorRegistry.stop_all(), list[bool])
+    assert_type(ActorRegistry.stop_all(timeout=1), list[bool])
+    assert_type(ActorRegistry.stop_all(block=True), list[bool])
+    assert_type(ActorRegistry.stop_all(block=False), list[Future[bool]])
