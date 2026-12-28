@@ -125,7 +125,7 @@ class ActorRegistry:
     def stop_all(
         cls,
         *,
-        block: Literal[True],
+        block: Literal[True] = True,
         timeout: float | None = ...,
     ) -> list[bool]: ...
 

@@ -35,7 +35,7 @@ uv run tox -e zizmor
   behavior unless you are asked to. Mopidy and other projects use Pykka, and
   Debian and other distributions package it.
 - Do not add runtime dependencies.
-- mypy, basedpyright, and ty run in strict mode. Add precise type
+- mypy, pyright, and ty run in strict mode. Add precise type
   annotations.
 - Add or change tests for each change in behavior.
 - Update `docs/` and `examples/` when behavior that users see changes.

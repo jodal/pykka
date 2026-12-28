@@ -20,7 +20,7 @@ updates:
       linters:
         patterns:
           - "mypy"
-          - "basedpyright"
+          - "pyright"
           - "ruff"
           - "ty"
           - "tox*"

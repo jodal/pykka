@@ -112,7 +112,7 @@ class ActorRef(Generic[A]):
         self,
         message: Any,
         *,
-        block: Literal[True],
+        block: Literal[True] = True,
         timeout: float | None = None,
     ) -> Any: ...
 
@@ -176,7 +176,7 @@ class ActorRef(Generic[A]):
     def stop(
         self,
         *,
-        block: Literal[True],
+        block: Literal[True] = True,
         timeout: float | None = None,
     ) -> bool: ...
 
