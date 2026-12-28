@@ -133,6 +133,9 @@ class Future(Generic[T]):
         `timeout` value as the only argument. The function's return value will
         be returned from [`get()`][pykka.Future.get].
 
+        If the function is set while [`get()`][pykka.Future.get] is waiting, it
+        is called with the time that remains of the `timeout`.
+
         Args:
             func: callable accepting a timeout value, to produce return value of
                 `get()`
