@@ -5,12 +5,14 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from pykka import ThreadingActor
+from pykka import ActorDeadError, ActorRegistry, ThreadingActor
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from pykka import ActorRef
+    from pytest_mock import MockerFixture
+
+    from pykka import ActorRef, Future
 
 
 class RegularActor(ThreadingActor):
@@ -33,6 +35,27 @@ def daemon_actor_ref() -> Iterator[ActorRef[DaemonActor]]:
     ref = DaemonActor.start()
     yield ref
     ref.stop()
+
+
+def test_thread_start_failure_unregisters_actor(mocker: MockerFixture) -> None:
+    refs: list[ActorRef[RegularActor]] = []
+    replies: list[Future[object]] = []
+
+    def fail_start() -> None:
+        (ref,) = ActorRegistry.get_by_class(RegularActor)
+        refs.append(ref)
+        replies.append(ref.ask("queued during startup", block=False))
+        msg = "cannot start thread"
+        raise RuntimeError(msg)
+
+    mocker.patch.object(threading.Thread, "start", side_effect=fail_start)
+    with pytest.raises(RuntimeError, match="cannot start thread"):
+        RegularActor.start()
+
+    assert ActorRegistry.get_by_class(RegularActor) == []
+    assert not refs[0].is_alive()
+    with pytest.raises(ActorDeadError):
+        replies[0].get(timeout=0)
 
 
 def test_actor_thread_is_named_after_pykka_actor_class(

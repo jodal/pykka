@@ -119,7 +119,14 @@ class Actor(abc.ABC):
         )
         ActorRegistry.register(obj.actor_ref)
         logger.debug(f"Starting {obj}")
-        obj._start_actor_loop()
+        try:
+            obj._start_actor_loop()
+        except Exception:
+            # The ref was visible during startup, but no loop will drain its inbox.
+            ActorRegistry.unregister(obj.actor_ref)
+            obj.actor_stopped.set()
+            obj._actor_loop_teardown()
+            raise
         return obj.actor_ref
 
     @staticmethod
