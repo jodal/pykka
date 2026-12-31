@@ -23,6 +23,7 @@ class Bookkeeper(pykka.ThreadingActor):
     def count_to(self, target: int) -> None:
         i = 0
         while i < target:
+            # If the adder exits during the call, get() raises pykka.ActorDeadError.
             i = self.adder.add_one(i).get()
             print(f"Bookkeeper got {i} back")
 
