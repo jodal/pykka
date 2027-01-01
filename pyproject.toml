@@ -39,7 +39,7 @@ dev = [
 benchmark = ["pyperf>=2.9.0"]
 docs = [
     "mkdocstrings-python>=2.0.1",
-    "zensical==0.1.7",
+    "zensical==0.1.8",
 ]
 mypy = ["mypy==2.5.0"]
 pyright = ["pyright==1.1.414"]
