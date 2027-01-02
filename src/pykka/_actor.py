@@ -241,8 +241,19 @@ class Actor(abc.ABC):
         This is the method that will be executed by the thread or greenlet.
         """
         self._actor_loop_setup()
-        self._actor_loop_running()
+        interrupted = self._actor_loop_running()
         self._actor_loop_teardown()
+        if interrupted is not None:
+            # A caller may be another actor. Resolve both queued and interrupted
+            # requests before waiting for that actor to process its stop message.
+            if interrupted.reply_to is not None:
+                error = ActorDeadError(
+                    f"{self.actor_ref} stopped while handling the message"
+                )
+                interrupted.reply_to.set_exception(
+                    exc_info=(ActorDeadError, error, None)
+                )
+            ActorRegistry.stop_all()
 
     def _actor_loop_setup(self) -> None:
         try:
@@ -250,7 +261,7 @@ class Actor(abc.ABC):
         except Exception:  # noqa: BLE001
             self._handle_failure(*sys.exc_info())
 
-    def _actor_loop_running(self) -> None:
+    def _actor_loop_running(self) -> Envelope[Any] | None:
         while not self.actor_stopped.is_set():
             envelope = self.actor_inbox.get()
             try:
@@ -274,7 +285,8 @@ class Actor(abc.ABC):
                 exception_value = sys.exc_info()[1]
                 logger.debug(f"{exception_value!r} in {self}. Stopping all actors.")
                 self._stop()
-                ActorRegistry.stop_all()
+                return envelope
+        return None
 
     def _actor_loop_teardown(self) -> None:
         while not self.actor_inbox.empty():

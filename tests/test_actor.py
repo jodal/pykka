@@ -276,6 +276,35 @@ def test_actor_is_stopped_when_unhandled_exceptions_are_raised(
     assert len(ActorRegistry.get_all()) == 0
 
 
+@pytest.mark.parametrize("queued", [False, True])
+def test_base_exception_replies_before_stopping_the_asking_actor(
+    runtime: Runtime,
+    actor_ref: ActorRef[AnActor],
+    actor_class: type[AnActor],
+    events: Events,
+    *,
+    queued: bool,
+) -> None:
+    caller = actor_class.start(events)
+    release = runtime.event_class()
+    if queued:
+        # Put the ask behind a tell that triggers shutdown.
+        actor_ref.tell({"command": "callback", "callback": release.wait})
+        actor_ref.tell({"command": "raise base exception"})
+
+    def ask() -> None:
+        response = actor_ref.ask({"command": "raise base exception"}, block=False)
+        release.set()
+        # Without a reply the caller cannot process its own stop request.
+        response.get(timeout=1)
+
+    with pytest.raises(ActorDeadError):
+        caller.ask({"command": "callback", "callback": ask}, timeout=3)
+
+    assert caller.actor_stopped.wait(timeout=1)
+    assert not actor_ref.is_alive()
+
+
 def test_all_actors_are_stopped_on_base_exception(
     actor_ref: ActorRef[AnActor],
     events: Events,

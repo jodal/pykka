@@ -177,6 +177,11 @@ except Exception as e:
     # => Exception("Oops")
 ```
 
+If a handler raises `SystemExit`, Pykka stops all actors.
+The pending [`ask()`][pykka.ActorRef.ask] and any requests still in that
+actor's inbox receive [`ActorDeadError`][pykka.ActorDeadError].
+This lets a waiting actor finish its work and process its own stop request.
+
 ## Unhandled messages
 
 The default implementation of [`on_receive()`][pykka.Actor.on_receive]
